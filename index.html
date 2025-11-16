@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Ultimate Pub Crawl Scoreboard</title>
+    <title>DJ Dani D's Daring Drinking Dash Checklist</title>
+    <!-- Load Tailwind CSS for styling -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Custom Styles for Mobile Readability -->
     <style>
+        /* Reverted font back to Inter, which is clean and highly readable */
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
         body {
             font-family: 'Inter', sans-serif;
@@ -52,33 +55,42 @@
 
     <div class="max-w-xl mx-auto">
         <header class="text-center mb-6">
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mt-2">🍻 Your Pub Crawl Checklist 🏆</h1>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mt-2">🍻 DJ Dani D's Daring Drinking Dash 🏆</h1>
             <p class="mt-1 text-base text-gray-600">Track your personal progress! Scores are saved locally on this device.</p>
         </header>
 
+        <!-- Reset Button Section -->
         <div class="bg-white p-4 rounded-xl shadow-lg mb-6 flex justify-between items-center">
             <h2 class="text-xl sm:text-2xl font-bold text-pink-600">🛠️ Manage Checklist</h2>
+            <!-- Reset Button -->
             <button id="reset-scoreboard-btn" class="text-xs sm:text-sm text-red-600 border border-red-300 px-3 py-2 rounded-lg hover:bg-red-50 transition duration-150 font-semibold shadow-sm">Reset Checklist</button>
         </div>
 
+        <!-- Scoreboard -->
         <div class="bg-white rounded-xl shadow-lg overflow-hidden">
             <div class="p-4">
+                <!-- Colored Heading -->
                 <h2 class="text-xl sm:text-2xl font-bold mb-2 text-green-600">📊 10 Challenges (1 Point Each)</h2>
             </div>
             
             <div id="scoreboard-list" class="divide-y divide-gray-200">
-                </div>
+                <!-- Challenge rows will be inserted here -->
+            </div>
             
+            <!-- Totals Footer -->
             <div id="total-scores-footer" class="bg-indigo-50 p-4 sm:p-6 font-bold border-t-2 border-indigo-200 flex justify-between items-center">
                 <div class="text-left text-sm text-indigo-800" id="grand-total-label">
-                    </div>
+                    <!-- Grand Total will be displayed here -->
+                </div>
                 <div id="grand-total-score" class="text-4xl sm:text-5xl font-extrabold text-indigo-700">0</div>
             </div>
         </div>
     </div>
     
+    <!-- Custom Modal Container -->
     <div id="modal-container"></div>
 
+    <!-- Local Storage Script -->
     <script type="module">
         // The 10 Challenges with full descriptions
         const challenges = [
@@ -88,7 +100,7 @@
             { id: 'buffalo', name: '🐃 The Buffalo Challenge', desc: 'Successfully use only your non-dominant hand for all drinking for the entire duration of one pub stop. If you are caught and called out by another crawler using your dominant hand, you simply fail the challenge for that stop.' },
             { id: 'cat_callback', name: '🐈 Cat Callback Challenge', desc: 'Successfully locate a cat (real, toy, or a prominent picture/artwork of a cat) somewhere on the entire crawl route (inside a pub, outside, on a sign, etc.) and take a selfie with it as proof.' },
             { id: 'grad_cap', name: '🎓 The Grad Cap Challenge', desc: 'At three different pub stops, you must place a small item (like a coaster or folded napkin) on your head, shout a celebratory graduation phrase, and dramatically throw the item off your head like a graduation cap.' },
-            { id: 'make_10', name: '🔢 The Make 10 Challenge', desc: 'While on the train, use the four individual digits from the train carriage number. The first person to successfully use those four digits with standard math operations ($+, -, \\times, \\div$) to equal 10 wins the point. (Must use all four digits once).' },
+            { id: 'make_10', name: '🔢 The Make 10 Challenge', desc: 'While on the train, use the four individual digits from the train carriage number. The first person to successfully use those four digits with standard math operations (+, -, *, /) to equal 10 wins the point. (Must use all four digits once).' },
             { id: 'karaoke_conv', name: '🎤 Karaoke Conversation', desc: 'For the entire duration of one pub stop, you must speak only in verifiable song lyrics. If you speak in regular prose, pause for more than 5 seconds when addressed, or are caught by another crawler, you fail the challenge for that stop.' },
             { id: 'little_leprechaun', name: '🍀 Little Leprechaun', desc: 'Successfully complete the "lift, sip, replace" ritual five times within the current pub (pretending to take the leprechaun off the rim, putting him down, sipping, and replacing him) without forgetting any step or being called out by the group.' },
             { id: 'dj_dani_d', name: '🎧 DJ Dani D', desc: 'Successfully request a song from the DJ, a member of the live band, or a busker, and the point is awarded only when the song is actually played at that stop.' },
