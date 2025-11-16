@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ultimate Pub Crawl Scoreboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+            /* Ensure smooth scrolling and prevent text selection issues */
+            -webkit-tap-highlight-color: transparent;
+        }
+        .score-cell {
+            cursor: pointer;
+            transition: background-color 0.15s, transform 0.1s;
+            width: 80px; /* Fixed width for the checkmark column */
+            flex-shrink: 0;
+        }
+        .score-cell:active {
+            transform: scale(0.95); /* Better tactile feedback on touch */
+        }
+        .score-cell.checked {
+            background-color: #10b981; /* Emerald green */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.4), 0 2px 4px -2px rgba(16, 185, 129, 0.4);
+        }
+        .score-cell:not(.checked) {
+             background-color: #f3f4f6;
+        }
+        #custom-modal {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .score-row-wrapper {
+            display: flex;
+            align-items: stretch;
+            /* Ensure content wraps inside the container */
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .challenge-info {
+            flex-grow: 1;
+        }
+        .challenge-cell-content {
+            padding: 12px 16px;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-2 sm:p-4">
+
+    <div class="max-w-xl mx-auto">
+        <header class="text-center mb-6">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mt-2">🍻 Your Pub Crawl Checklist 🏆</h1>
+            <p class="mt-1 text-base text-gray-600">Track your personal progress! Scores are saved locally on this device.</p>
+        </header>
+
+        <div class="bg-white p-4 rounded-xl shadow-lg mb-6 flex justify-between items-center">
+            <h2 class="text-xl sm:text-2xl font-bold text-pink-600">🛠️ Manage Checklist</h2>
+            <button id="reset-scoreboard-btn" class="text-xs sm:text-sm text-red-600 border border-red-300 px-3 py-2 rounded-lg hover:bg-red-50 transition duration-150 font-semibold shadow-sm">Reset Checklist</button>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="p-4">
+                <h2 class="text-xl sm:text-2xl font-bold mb-2 text-green-600">📊 10 Challenges (1 Point Each)</h2>
+            </div>
+            
+            <div id="scoreboard-list" class="divide-y divide-gray-200">
+                </div>
+            
+            <div id="total-scores-footer" class="bg-indigo-50 p-4 sm:p-6 font-bold border-t-2 border-indigo-200 flex justify-between items-center">
+                <div class="text-left text-sm text-indigo-800" id="grand-total-label">
+                    </div>
+                <div id="grand-total-score" class="text-4xl sm:text-5xl font-extrabold text-indigo-700">0</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="modal-container"></div>
+
+    <script type="module">
+        // The 10 Challenges with full descriptions
+        const challenges = [
+            { id: 'napkin_poem', name: '📝 Bar Napkin Poem', desc: 'Write a 4-line poem or limerick about the current pub, and get the bartender\'s signature/initials on the napkin.' },
+            { id: 'word_ban', name: '🤫 The Word Ban', desc: 'Choose one common word (e.g., "ice," "shot," "cheers"). The challenge is completed when the first person in your group successfully catches anyone (in or out of the group) saying the banned word and calls them out.' },
+            { id: 'doppelganger_hunt', name: '📸 Doppelgänger Hunt', desc: 'Successfully find and secretly photograph a stranger who genuinely resembles a specific, agreed-upon celebrity (must be agreed upon by the group before taking the photo).' },
+            { id: 'buffalo', name: '🐃 The Buffalo Challenge', desc: 'Successfully use only your non-dominant hand for all drinking for the entire duration of one pub stop. If you are caught and called out by another crawler using your dominant hand, you simply fail the challenge for that stop.' },
+            { id: 'cat_callback', name: '🐈 Cat Callback Challenge', desc: 'Successfully locate a cat (real, toy, or a prominent picture/artwork of a cat) somewhere on the entire crawl route (inside a pub, outside, on a sign, etc.) and take a selfie with it as proof.' },
+            { id: 'grad_cap', name: '🎓 The Grad Cap Challenge', desc: 'At three different pub stops, you must place a small item (like a coaster or folded napkin) on your head, shout a celebratory graduation phrase, and dramatically throw the item off your head like a graduation cap.' },
+            { id: 'make_10', name: '🔢 The Make 10 Challenge', desc: 'While on the train, use the four individual digits from the train carriage number. The first person to successfully use those four digits with standard math operations ($+, -, \\times, \\div$) to equal 10 wins the point. (Must use all four digits once).' },
+            { id: 'karaoke_conv', name: '🎤 Karaoke Conversation', desc: 'For the entire duration of one pub stop, you must speak only in verifiable song lyrics. If you speak in regular prose, pause for more than 5 seconds when addressed, or are caught by another crawler, you fail the challenge for that stop.' },
+            { id: 'little_leprechaun', name: '🍀 Little Leprechaun', desc: 'Successfully complete the "lift, sip, replace" ritual five times within the current pub (pretending to take the leprechaun off the rim, putting him down, sipping, and replacing him) without forgetting any step or being called out by the group.' },
+            { id: 'dj_dani_d', name: '🎧 DJ Dani D', desc: 'Successfully request a song from the DJ, a member of the live band, or a busker, and the point is awarded only when the song is actually played at that stop.' },
+        ];
+        
+        // --- LOCAL STORAGE KEY ---
+        const STORAGE_KEY = 'pubCrawlChecklist';
+
+        // --- DATA STRUCTURE ---
+        let gameState = {
+            scores: {}
+        };
+
+        /**
+         * Loads game state from local storage or initializes default state.
+         */
+        function loadState() {
+            try {
+                const storedState = localStorage.getItem(STORAGE_KEY);
+                if (storedState) {
+                    gameState.scores = JSON.parse(storedState);
+                }
+            } catch (e) {
+                console.error("Error loading state from localStorage:", e);
+                gameState.scores = {};
+            }
+        }
+
+        /**
+         * Saves the current game state to local storage and updates the UI.
+         */
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState.scores));
+                renderScoreboard();
+            } catch (e) {
+                console.error("Error saving state to localStorage:", e);
+                showNotificationModal("Failed to save score locally. Storage may be full.", "Error");
+            }
+        }
+        
+        /**
+         * Initializes the local storage application.
+         */
+        function initializeLocalApp() {
+            loadState();
+            renderScoreboard();
+        }
+
+
+        // --- CUSTOM MODAL IMPLEMENTATION (Replaces alert/confirm) ---
+
+        /**
+         * Shows a simple notification modal.
+         */
+        function showNotificationModal(message, title = "Notification") {
+            const modalContainer = document.getElementById('modal-container');
+            const modalHtml = `
+                <div id="simple-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+                    <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full mx-4">
+                        <h3 class="text-xl font-bold mb-4 text-indigo-600">${title}</h3>
+                        <p class="text-gray-700 mb-6">${message}</p>
+                        <div class="flex justify-end">
+                            <button id="modal-ok-btn" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">OK</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            modalContainer.innerHTML = modalHtml;
+            const modal = document.getElementById('simple-modal');
+            
+            document.getElementById('modal-ok-btn').addEventListener('click', () => {
+                modal.remove();
+            });
+        }
+
+        /**
+         * Shows a confirmation modal.
+         * @returns {Promise<boolean>} - Resolves to true if confirmed, false otherwise.
+         */
+        function showConfirmationModal(message) {
+            return new Promise(resolve => {
+                const modalContainer = document.getElementById('modal-container');
+                const modalHtml = `
+                    <div id="custom-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
+                        <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full mx-4">
+                            <h3 class="text-xl font-bold mb-4 text-red-600">Confirmation</h3>
+                            <p class="text-gray-700 mb-6">${message}</p>
+                            <div class="flex justify-end gap-3">
+                                <button id="modal-cancel-btn" class="px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition">Cancel</button>
+                                <button id="modal-confirm-btn" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                modalContainer.innerHTML = modalHtml;
+
+                const modal = document.getElementById('custom-modal');
+                
+                const cleanup = () => {
+                    modal.remove();
+                };
+
+                document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+                    cleanup();
+                    resolve(true);
+                });
+
+                document.getElementById('modal-cancel-btn').addEventListener('click', () => {
+                    cleanup();
+                    resolve(false);
+                });
+            });
+        }
+
+        // --- LOCAL DATA HANDLERS ---
+        
+        /**
+         * Toggles the score status for a specific challenge (Local Storage version).
+         */
+        function toggleScore(challengeId, isChecked) {
+            gameState.scores[challengeId] = !isChecked;
+            saveState();
+        }
+
+        /**
+         * Resets the entire scoreboard (Local Storage version).
+         */
+        document.getElementById('reset-scoreboard-btn').addEventListener('click', async () => {
+            const isConfirmed = await showConfirmationModal('Are you sure you want to reset your checklist? This action cannot be undone on this device.');
+
+            if (!isConfirmed) return;
+
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                gameState.scores = {};
+                renderScoreboard();
+                showNotificationModal("Checklist reset successfully!", "Success");
+
+            } catch (e) {
+                console.error("Error resetting checklist:", e);
+                showNotificationModal("Failed to reset checklist.", "Error");
+            }
+        });
+
+
+        // --- UI RENDERING ---
+
+        /**
+         * Renders the single checklist list and the total score.
+         */
+        function renderScoreboard() {
+            const listContainer = document.getElementById('scoreboard-list');
+            const totalScoreDisplay = document.getElementById('grand-total-score');
+            const totalLabel = document.getElementById('grand-total-label');
+            
+            listContainer.innerHTML = ''; // Clear existing content
+            
+            let totalCompleted = 0;
+
+            // 1. Render Challenge Rows
+            challenges.forEach(challenge => {
+                const isChecked = gameState.scores[challenge.id] === true;
+                
+                if (isChecked) {
+                    totalCompleted++;
+                }
+
+                // Create the row structure
+                const row = document.createElement('div');
+                row.className = 'score-row-wrapper transition duration-100 hover:bg-gray-50';
+
+                // Challenge Info Cell (Left side)
+                const infoCell = document.createElement('div');
+                infoCell.className = 'challenge-info text-sm font-medium text-gray-900';
+                infoCell.innerHTML = `
+                    <div class="challenge-cell-content">
+                        <div class="font-semibold">${challenge.name}</div>
+                        <div class="text-sm text-gray-600 mt-1">${challenge.desc}</div>
+                    </div>
+                `;
+                row.appendChild(infoCell);
+                
+                // Score Cell (Right side - Checkmark)
+                const scoreCell = document.createElement('div');
+                // The size classes (text-2xl) and flex centering ensure the checkmark is prominent
+                scoreCell.className = `score-cell text-2xl flex items-center justify-center ${isChecked ? 'checked' : ''}`;
+                scoreCell.innerHTML = isChecked ? '✅' : '';
+
+                // Add click handler to toggle score
+                scoreCell.addEventListener('click', () => toggleScore(challenge.id, isChecked));
+                
+                row.appendChild(scoreCell);
+                listContainer.appendChild(row);
+            });
+
+            // 2. Render Total Score
+            totalScoreDisplay.textContent = totalCompleted;
+            totalLabel.innerHTML = `
+                <div class="text-sm font-semibold text-indigo-800 uppercase">Total Challenges Completed</div>
+                <div class="text-xs text-gray-500">out of ${challenges.length}</div>
+            `;
+        }
+
+        // --- START APP ---
+        initializeLocalApp();
+
+    </script>
+</body>
+</html>
